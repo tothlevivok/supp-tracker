@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int               @id @default(autoincrement())
+  email        String            @unique
+  passwordHash String
+  createdAt    DateTime          @default(now())
+  stacks       Stack[]
+  reminders    ReminderSetting[]
+}
+
+model Stack {
+  id          Int               @id @default(autoincrement())
+  userId      Int
+  name        String
+  createdAt   DateTime          @default(now())
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supplements Supplement[]
+  reminders   ReminderSetting[]
+}
+
+model Supplement {
+  id          Int         @id @default(autoincrement())
+  stackId     Int
+  name        String
+  doseAmount  Float
+  doseUnit    String
+  timesPerDay Int         @default(1)
+  notes       String?
+  createdAt   DateTime    @default(now())
+  stack       Stack       @relation(fields: [stackId], references: [id], onDelete: Cascade)
+  intakeLogs  IntakeLog[]
+}
+
+model IntakeLog {
+  id           Int        @id @default(autoincrement())
+  supplementId Int
+  date         String // YYYY-MM-DD
+  timeSlot     String     @default("morning") // morning | midday | evening
+  taken        Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  supplement   Supplement @relation(fields: [supplementId], references: [id], onDelete: Cascade)
+
+  @@unique([supplementId, date, timeSlot])
+}
+
+model ReminderSetting {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  stackId   Int?
+  timeOfDay String // morning | midday | evening | HH:mm
+  enabled   Boolean @default(true)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stack     Stack?  @relation(fields: [stackId], references: [id], onDelete: Cascade)
+}
